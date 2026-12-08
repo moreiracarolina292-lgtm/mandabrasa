@@ -1,0 +1,231 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..6c83ec0
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,7 @@
++node_modules/
++.env
++.env.*
++!.env.example
++.vercel/
++.DS_Store
++*.log
+diff --git a/README.md b/README.md
+index c658d27..dde6521 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,29 @@
+-# Manda Brasa
++# Manda Brasa 🍔
++Delivery demonstrativo feito em HTML, CSS, JavaScript e Node.js.
+ 
+-Projeto demonstrativo de delivery.
++## Executar
++Requer Node.js 18 ou superior. Não há dependências externas.
+ 
+-Execute `npm start` e abra http://localhost:3000 (Node.js 18+).
++```bash
++npm start
++```
++Abra http://localhost:3000. A API está em http://localhost:3000/api/cardapio.
++
++## Organização
++- `api/cardapio.js`: endpoint GET do cardápio, também utilizado na Vercel.
++- `data/menu.js`: dados em português e valores numéricos em reais.
++- `public/index.html`: estrutura da interface.
++- `public/css/style.css`: identidade visual e responsividade.
++- `public/js/app.js`: inicialização e coordenação.
++- `public/js/api.js`: consulta HTTP.
++- `public/js/catalog.js`: busca, categorias e cartões.
++- `public/js/cart.js`: sacola e persistência local.
++- `public/js/utils.js`: formatação, categorias e normalização de busca.
++- `public/images/`: ilustrações vetoriais originais.
++- `server.js`: servidor de desenvolvimento local.
++
++## Funcionalidades
++Carregamento imediato da API, mensagens de erro e nova tentativa, preços em BRL, descrições em português, busca sem acentos, filtros combinados com busca, sacola persistente e layout responsivo.
++
++## Limites
++Cardápio, preços e marca demonstrativos. Não há checkout real, pagamento, cálculo de frete, banco de dados ou envio de pedido. Ilustrações são vetoriais, não fotografias. Não abra o HTML diretamente: use o servidor.
+diff --git a/public/js/api.js b/public/js/api.js
+new file mode 100644
+index 0000000..ee932b3
+--- /dev/null
++++ b/public/js/api.js
+@@ -0,0 +1,7 @@
++export async function fetchMenu(){
++  const response=await fetch('/api/cardapio');
++  if(!response.ok) throw new Error('Falha HTTP '+response.status);
++  const data=await response.json();
++  if(!Array.isArray(data)) throw new Error('Resposta inválida');
++  return data;
++}
+diff --git a/public/js/app.js b/public/js/app.js
+index 5f9d56d..e15dcc7 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -1,61 +1,13 @@
+-const $ = (id) => document.getElementById(id);
+-const categories = {burgers:'Hambúrgueres',combos:'Combos',sides:'Acompanhamentos',drinks:'Bebidas',desserts:'Sobremesas'};
+-const money = (value) => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
+-const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+-let products = [];
+-let activeCategory = 'all';
+-let loading = false;
+-let failed = false;
+-let cart = {};
+-try { cart = JSON.parse(localStorage.getItem('manda-brasa-cart') || '{}') || {}; } catch { cart = {}; }
+-function saveCart(){ try { localStorage.setItem('manda-brasa-cart',JSON.stringify(cart)); } catch {} }
+-function renderProducts(){
+-  if (loading || failed) return;
+-  const term = normalize($('search').value.trim());
+-  const filtered = products.filter(p => (activeCategory === 'all' || p.category === activeCategory) && normalize(p.name + ' ' + p.description + ' ' + categories[p.category]).includes(term));
+-  $('status').textContent = filtered.length ? `${filtered.length} produto(s) no cardápio` : 'Nenhum produto encontrado.';
+-  $('products').replaceChildren();
+-  for(const p of filtered){
+-    const card = document.createElement('article'); card.className = 'product';
+-    const art = document.createElement('div'); art.className = 'product-art';
+-    const img = document.createElement('img'); img.src = p.image; img.alt = 'Ilustração de ' + p.name; img.loading='lazy';
+-    const tag = document.createElement('span'); tag.className='product-tag'; tag.textContent=categories[p.category]; art.append(img,tag);
+-    const body = document.createElement('div'); body.className='product-body';
+-    const title=document.createElement('h3'); title.textContent=p.name;
+-    const desc=document.createElement('p'); desc.textContent=p.description;
+-    const bottom=document.createElement('div'); bottom.className='product-bottom';
+-    const price=document.createElement('strong'); price.className='price'; price.textContent=money(p.price);
+-    const add=document.createElement('button'); add.className='add'; add.type='button'; add.textContent='+ Adicionar'; add.setAttribute('aria-label','Adicionar '+p.name); add.addEventListener('click',()=>changeCart(p.id,1));
+-    bottom.append(price,add); body.append(title,desc,bottom); card.append(art,body); $('products').append(card);
+-  }
+-}
+-function changeCart(id,delta){
+-  const next = (Number(cart[id]) || 0) + delta;
+-  if(next<=0) delete cart[id]; else cart[id]=next;
+-  saveCart(); $('order-result').textContent=''; renderCart();
+-}
+-function renderCart(){
+-  const entries=products.map(p=>({p,q:Number(cart[p.id])||0})).filter(x=>Number.isInteger(x.q)&&x.q>0);
+-  $('cart-count').textContent=entries.reduce((n,x)=>n+x.q,0);
+-  $('cart-total').textContent=money(entries.reduce((n,x)=>n+x.p.price*x.q,0));
+-  $('cart-items').replaceChildren(); $('checkout').disabled=!entries.length;
+-  if(!entries.length) $('cart-items').textContent='Sua sacola está vazia.';
+-  for(const {p,q} of entries){
+-    const row=document.createElement('div'); row.className='cart-row';
+-    const info=document.createElement('div'); info.textContent=p.name;
+-    const value=document.createElement('small'); value.textContent=money(p.price*q); info.append(value);
+-    const qty=document.createElement('div'); qty.className='qty';
+-    for(const delta of [-1,1]){ const b=document.createElement('button'); b.type='button'; b.textContent=delta<0?'−':'+'; b.setAttribute('aria-label',(delta<0?'Remover uma unidade de ':'Adicionar uma unidade de ')+p.name); b.addEventListener('click',()=>changeCart(p.id,delta)); if(delta===1) qty.append(document.createTextNode(String(q))); qty.append(b); }
+-    row.append(info,qty); $('cart-items').append(row);
+-  }
+-}
+-function renderFilters(){
+-  $('filters').replaceChildren();
+-  for(const [key,label] of Object.entries({all:'Todos',...categories})){
+-    const button=document.createElement('button'); button.type='button'; button.className='filter'; button.textContent=label; button.setAttribute('aria-pressed',String(activeCategory===key));
+-    button.addEventListener('click',()=>{ activeCategory=key; renderFilters(); renderProducts(); }); $('filters').append(button);
+-  }
+-}
++import {$} from './utils.js';
++import {fetchMenu} from './api.js';
++import {renderProducts as drawProducts, renderFilters as drawFilters} from './catalog.js';
++import {changeCart,renderCart} from './cart.js';
++let products=[];
++let activeCategory='all';
++let loading=false;
++let failed=false;
++function renderProducts(){ if(!loading&&!failed) drawProducts(products,activeCategory,(id,delta)=>changeCart(id,delta,products)); }
++function renderFilters(){ drawFilters(activeCategory,key=>{activeCategory=key;renderFilters();renderProducts();}); }
+ $('search').addEventListener('input',renderProducts);
+ $('open-cart').addEventListener('click',()=>$('cart-dialog').showModal());
+ $('close-cart').addEventListener('click',()=>$('cart-dialog').close());
+@@ -63,15 +15,12 @@ $('checkout').addEventListener('click',()=>{ $('order-result').textContent='Pedi
+ async function loadMenu(){
+   loading=true; failed=false; $('products').replaceChildren(); $('status').textContent='Carregando cardápio…';
+   try {
+-    const response = await fetch('/api/cardapio');
+-    if(!response.ok) throw new Error('Falha HTTP ' + response.status);
+-    const data = await response.json();
+-    if(!Array.isArray(data)) throw new Error('Resposta inválida');
+-    products=data; loading=false; renderProducts(); renderCart();
++    const data=await fetchMenu();
++    products=data; loading=false; renderProducts(); renderCart(products);
+   } catch(error){
+     loading=false; failed=true; $('status').textContent='Não foi possível carregar o cardápio. ';
+     const retry=document.createElement('button'); retry.type='button'; retry.textContent='Tentar novamente'; retry.addEventListener('click',loadMenu); $('status').append(retry);
+     console.error(error);
+   }
+ }
+-renderFilters(); renderCart(); loadMenu();
++renderFilters(); renderCart(products); loadMenu();
+diff --git a/public/js/cart.js b/public/js/cart.js
+new file mode 100644
+index 0000000..77a3cb6
+--- /dev/null
++++ b/public/js/cart.js
+@@ -0,0 +1,24 @@
++import {$,money} from './utils.js';
++let cart = {};
++try { cart = JSON.parse(localStorage.getItem('manda-brasa-cart') || '{}') || {}; } catch { cart = {}; }
++function saveCart(){ try { localStorage.setItem('manda-brasa-cart',JSON.stringify(cart)); } catch {} }
++export function changeCart(id,delta,products){
++  const next = (Number(cart[id]) || 0) + delta;
++  if(next<=0) delete cart[id]; else cart[id]=next;
++  saveCart(); $('order-result').textContent=''; renderCart(products);
++}
++export function renderCart(products){
++  const entries=products.map(p=>({p,q:Number(cart[p.id])||0})).filter(x=>Number.isInteger(x.q)&&x.q>0);
++  $('cart-count').textContent=entries.reduce((n,x)=>n+x.q,0);
++  $('cart-total').textContent=money(entries.reduce((n,x)=>n+x.p.price*x.q,0));
++  $('cart-items').replaceChildren(); $('checkout').disabled=!entries.length;
++  if(!entries.length) $('cart-items').textContent='Sua sacola está vazia.';
++  for(const {p,q} of entries){
++    const row=document.createElement('div'); row.className='cart-row';
++    const info=document.createElement('div'); info.textContent=p.name;
++    const value=document.createElement('small'); value.textContent=money(p.price*q); info.append(value);
++    const qty=document.createElement('div'); qty.className='qty';
++    for(const delta of [-1,1]){ const b=document.createElement('button'); b.type='button'; b.textContent=delta<0?'−':'+'; b.setAttribute('aria-label',(delta<0?'Remover uma unidade de ':'Adicionar uma unidade de ')+p.name); b.addEventListener('click',()=>changeCart(p.id,delta,products)); if(delta===1) qty.append(document.createTextNode(String(q))); qty.append(b); }
++    row.append(info,qty); $('cart-items').append(row);
++  }
++}
+diff --git a/public/js/catalog.js b/public/js/catalog.js
+new file mode 100644
+index 0000000..3bf3873
+--- /dev/null
++++ b/public/js/catalog.js
+@@ -0,0 +1,27 @@
++import {$,categories,money,normalize} from './utils.js';
++export function renderProducts(products, activeCategory, onAdd){
++  const term = normalize($('search').value.trim());
++  const filtered = products.filter(p => (activeCategory === 'all' || p.category === activeCategory) && normalize(p.name + ' ' + p.description + ' ' + categories[p.category]).includes(term));
++  $('status').textContent = filtered.length ? `${filtered.length} produto(s) no cardápio` : 'Nenhum produto encontrado.';
++  $('products').replaceChildren();
++  for(const p of filtered){
++    const card = document.createElement('article'); card.className = 'product';
++    const art = document.createElement('div'); art.className = 'product-art';
++    const img = document.createElement('img'); img.src = p.image; img.alt = 'Ilustração de ' + p.name; img.loading='lazy';
++    const tag = document.createElement('span'); tag.className='product-tag'; tag.textContent=categories[p.category]; art.append(img,tag);
++    const body = document.createElement('div'); body.className='product-body';
++    const title=document.createElement('h3'); title.textContent=p.name;
++    const desc=document.createElement('p'); desc.textContent=p.description;
++    const bottom=document.createElement('div'); bottom.className='product-bottom';
++    const price=document.createElement('strong'); price.className='price'; price.textContent=money(p.price);
++    const add=document.createElement('button'); add.className='add'; add.type='button'; add.textContent='+ Adicionar'; add.setAttribute('aria-label','Adicionar '+p.name); add.addEventListener('click',()=>onAdd(p.id,1));
++    bottom.append(price,add); body.append(title,desc,bottom); card.append(art,body); $('products').append(card);
++  }
++}
++export function renderFilters(activeCategory,onSelect){
++  $('filters').replaceChildren();
++  for(const [key,label] of Object.entries({all:'Todos',...categories})){
++    const button=document.createElement('button'); button.type='button'; button.className='filter'; button.textContent=label; button.setAttribute('aria-pressed',String(activeCategory===key));
++    button.addEventListener('click',()=>{ onSelect(key); }); $('filters').append(button);
++  }
++}
+diff --git a/public/js/utils.js b/public/js/utils.js
+new file mode 100644
+index 0000000..e5d980e
+--- /dev/null
++++ b/public/js/utils.js
+@@ -0,0 +1,4 @@
++export const $ = (id) => document.getElementById(id);
++export const categories = {burgers:'Hambúrgueres',combos:'Combos',sides:'Acompanhamentos',drinks:'Bebidas',desserts:'Sobremesas'};
++export const money = (value) => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
++export const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

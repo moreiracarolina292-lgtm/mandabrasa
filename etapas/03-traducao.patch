@@ -1,0 +1,85 @@
+diff --git a/data/menu.js b/data/menu.js
+index fb2d155..2e6f72b 100644
+--- a/data/menu.js
++++ b/data/menu.js
+@@ -4,7 +4,7 @@ export const menu = [
+     "name": "Brasa Clássico",
+     "category": "burgers",
+     "price": 24.9,
+-    "description": "Grilled beef, cheddar, lettuce, tomato and house sauce.",
++    "description": "Carne na brasa, cheddar, alface, tomate e molho da casa.",
+     "image": "/images/classic.svg"
+   },
+   {
+@@ -12,7 +12,7 @@ export const menu = [
+     "name": "Bacon Explosivo",
+     "category": "burgers",
+     "price": 32.9,
+-    "description": "Double beef, crispy bacon and melted cheddar.",
++    "description": "Dois burgers, bacon crocante e cheddar derretido.",
+     "image": "/images/bacon.svg"
+   },
+   {
+@@ -20,7 +20,7 @@ export const menu = [
+     "name": "Smash da Casa",
+     "category": "burgers",
+     "price": 27.9,
+-    "description": "Two smash patties, pickles, onions and special sauce.",
++    "description": "Dois smash burgers, picles, cebola e molho especial.",
+     "image": "/images/smash.svg"
+   },
+   {
+@@ -28,7 +28,7 @@ export const menu = [
+     "name": "Combo Manda Brasa",
+     "category": "combos",
+     "price": 39.9,
+-    "description": "Classic burger, fries and a soft drink.",
++    "description": "Brasa Clássico, batata frita e refrigerante.",
+     "image": "/images/combo.svg"
+   },
+   {
+@@ -36,7 +36,7 @@ export const menu = [
+     "name": "Combo Duplo",
+     "category": "combos",
+     "price": 49.9,
+-    "description": "Double bacon burger, fries and a soft drink.",
++    "description": "Burger duplo com bacon, batata frita e refrigerante.",
+     "image": "/images/combo2.svg"
+   },
+   {
+@@ -44,7 +44,7 @@ export const menu = [
+     "name": "Batata Brasa",
+     "category": "sides",
+     "price": 15.9,
+-    "description": "Golden fries with house seasoning.",
++    "description": "Batatas douradas com tempero da casa.",
+     "image": "/images/fries.svg"
+   },
+   {
+@@ -52,7 +52,7 @@ export const menu = [
+     "name": "Onion Rings",
+     "category": "sides",
+     "price": 17.9,
+-    "description": "Crunchy battered onion rings.",
++    "description": "Anéis de cebola empanados e crocantes.",
+     "image": "/images/rings.svg"
+   },
+   {
+@@ -60,7 +60,7 @@ export const menu = [
+     "name": "Refrigerante 350 ml",
+     "category": "drinks",
+     "price": 6.0,
+-    "description": "Chilled cola in a 350 ml can.",
++    "description": "Refrigerante de cola gelado, lata de 350 ml.",
+     "image": "/images/drink.svg"
+   },
+   {
+@@ -68,7 +68,7 @@ export const menu = [
+     "name": "Brownie da Casa",
+     "category": "desserts",
+     "price": 12.9,
+-    "description": "Chocolate brownie with a soft center.",
++    "description": "Brownie de chocolate com interior macio.",
+     "image": "/images/brownie.svg"
+   }
+ ];

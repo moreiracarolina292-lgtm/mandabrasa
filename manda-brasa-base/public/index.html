@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171310">
+  <title>Manda Brasa | Burger & Delivery</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <header class="header"><div class="wrap nav">
+    <a class="logo" href="#inicio"><span class="logo-icon">✳</span><span>MANDA<span class="accent"> BRASA.</span><small>BURGER & DELIVERY</small></span></a>
+    <nav aria-label="Navegação"><a href="#inicio">Início</a><a href="#cardapio">Cardápio</a></nav>
+    <button class="cart-button" id="open-cart" type="button">Sacola <span id="cart-count">0</span></button>
+  </div></header>
+  <main id="inicio" class="wrap">
+    <section class="hero"><div class="hero-copy"><span class="eyebrow">● FEITO NA BRASA • FEITO PRA VOCÊ</span><h1>FOME DE<br>VERDADE<span class="accent">?</span><br><span class="outline">MANDA BRASA.</span></h1><p>Burgers artesanais, combos caprichados e aquele sabor que só a brasa entrega.</p><a class="primary" href="#cardapio">Ver cardápio <span>↗</span></a><div class="hero-meta">01 / BURGERS ARTESANAIS <span>✳</span></div></div><div class="hero-art"><div class="orbit"></div><img src="/images/bacon.svg" alt="Ilustração de hambúrguer artesanal duplo"><div class="hero-stamp">NA<br>BRASA<span>✳</span></div></div></section>
+    <section id="cardapio" class="menu-section"><div class="section-head"><div><span class="eyebrow accent">O SABOR TÁ AQUI</span><h2>Nosso cardápio<span class="accent">.</span></h2></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio"></label></div>
+      <p id="status" role="status" aria-live="polite"></p><div id="products" class="products"></div>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>MANDA BRASA. © 2026</span><span>Projeto demonstrativo • Burger & Delivery</span></footer>
+  <dialog id="cart-dialog" aria-labelledby="cart-title"><div class="cart-head"><h2 id="cart-title">Sua sacola</h2><button id="close-cart" class="icon-button" aria-label="Fechar sacola">×</button></div><div id="cart-items"></div><div class="total"><span>Subtotal</span><strong id="cart-total"></strong></div><p class="muted">Taxa de entrega e pagamento não estão incluídos nesta demonstração.</p><button id="checkout" class="primary" type="button">Simular pedido</button><p id="order-result" role="status"></p></dialog>
+</body></html>

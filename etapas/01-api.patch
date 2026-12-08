@@ -1,0 +1,77 @@
+diff --git a/api/cardapio.js b/api/cardapio.js
+new file mode 100644
+index 0000000..8f42d58
+--- /dev/null
++++ b/api/cardapio.js
+@@ -0,0 +1,7 @@
++import { menu } from '../data/menu.js';
++export default function handler(req,res){
++  res.setHeader('Content-Type','application/json; charset=utf-8');
++  res.setHeader('Cache-Control','no-store');
++  if(req.method !== 'GET'){ res.setHeader('Allow','GET'); res.statusCode=405; return res.end(JSON.stringify({error:'Método não permitido'})); }
++  res.statusCode=200; res.end(JSON.stringify(menu));
++}
+diff --git a/public/js/menu.js b/data/menu.js
+similarity index 100%
+rename from public/js/menu.js
+rename to data/menu.js
+diff --git a/public/js/app.js b/public/js/app.js
+index b33a1ab..f7c6620 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -1,13 +1,15 @@
+-import { menu } from './menu.js';
+ const $ = (id) => document.getElementById(id);
+ const categories = {burgers:'Hambúrgueres',combos:'Combos',sides:'Acompanhamentos',drinks:'Bebidas',desserts:'Sobremesas'};
+ const money = (value) => '$ ' + value.toFixed(2);
+ const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+-let products = menu;
++let products = [];
++let loading = false;
++let failed = false;
+ let cart = {};
+ try { cart = JSON.parse(localStorage.getItem('manda-brasa-cart') || '{}') || {}; } catch { cart = {}; }
+ function saveCart(){ try { localStorage.setItem('manda-brasa-cart',JSON.stringify(cart)); } catch {} }
+ function renderProducts(){
++  if (loading || failed) return;
+   const term = normalize($('search').value.trim());
+   const filtered = products.filter(p => normalize(p.name + ' ' + p.description + ' ' + categories[p.category]).includes(term));
+   $('status').textContent = filtered.length ? `${filtered.length} produto(s) no cardápio` : 'Nenhum produto encontrado.';
+@@ -50,4 +52,18 @@ $('search').addEventListener('input',renderProducts);
+ $('open-cart').addEventListener('click',()=>$('cart-dialog').showModal());
+ $('close-cart').addEventListener('click',()=>$('cart-dialog').close());
+ $('checkout').addEventListener('click',()=>{ $('order-result').textContent='Pedido simulado! Nenhuma compra foi realizada.'; });
+-renderProducts(); renderCart();
++async function loadMenu(){
++  loading=true; failed=false; $('products').replaceChildren(); $('status').textContent='Carregando cardápio…';
++  try {
++    const response = await fetch('/api/cardapio');
++    if(!response.ok) throw new Error('Falha HTTP ' + response.status);
++    const data = await response.json();
++    if(!Array.isArray(data)) throw new Error('Resposta inválida');
++    products=data; loading=false; renderProducts(); renderCart();
++  } catch(error){
++    loading=false; failed=true; $('status').textContent='Não foi possível carregar o cardápio. ';
++    const retry=document.createElement('button'); retry.type='button'; retry.textContent='Tentar novamente'; retry.addEventListener('click',loadMenu); $('status').append(retry);
++    console.error(error);
++  }
++}
++renderCart(); loadMenu();
+diff --git a/server.js b/server.js
+index 32c0049..6be1174 100644
+--- a/server.js
++++ b/server.js
+@@ -1,4 +1,5 @@
+ import http from 'node:http';
++import cardapio from './api/cardapio.js';
+ import { readFile } from 'node:fs/promises';
+ import { resolve, extname, sep } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+@@ -7,6 +8,7 @@ const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-
+ const server = http.createServer(async (req, res) => {
+   try {
+     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
++    if (pathname === '/api/cardapio') return cardapio(req,res);
+     const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+     if (!file.startsWith(resolve(root) + sep)) { res.writeHead(403); return res.end('Acesso negado'); }
+     const content = await readFile(file);
