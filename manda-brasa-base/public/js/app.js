@@ -1,13 +1,15 @@
-import { menu } from './menu.js';
 const $ = (id) => document.getElementById(id);
 const categories = {burgers:'Hambúrgueres',combos:'Combos',sides:'Acompanhamentos',drinks:'Bebidas',desserts:'Sobremesas'};
 const money = (value) => '$ ' + value.toFixed(2);
 const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let products = menu;
+let products = [];
+let loading = false;
+let failed = false;
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem('manda-brasa-cart') || '{}') || {}; } catch { cart = {}; }
 function saveCart(){ try { localStorage.setItem('manda-brasa-cart',JSON.stringify(cart)); } catch {} }
 function renderProducts(){
+  if (loading || failed) return;
   const term = normalize($('search').value.trim());
   const filtered = products.filter(p => normalize(p.name + ' ' + p.description + ' ' + categories[p.category]).includes(term));
   $('status').textContent = filtered.length ? `${filtered.length} produto(s) no cardápio` : 'Nenhum produto encontrado.';
@@ -50,4 +52,18 @@ $('search').addEventListener('input',renderProducts);
 $('open-cart').addEventListener('click',()=>$('cart-dialog').showModal());
 $('close-cart').addEventListener('click',()=>$('cart-dialog').close());
 $('checkout').addEventListener('click',()=>{ $('order-result').textContent='Pedido simulado! Nenhuma compra foi realizada.'; });
-renderProducts(); renderCart();
+async function loadMenu(){
+  loading=true; failed=false; $('products').replaceChildren(); $('status').textContent='Carregando cardápio…';
+  try {
+    const response = await fetch('/api/cardapio');
+    if(!response.ok) throw new Error('Falha HTTP ' + response.status);
+    const data = await response.json();
+    if(!Array.isArray(data)) throw new Error('Resposta inválida');
+    products=data; loading=false; renderProducts(); renderCart();
+  } catch(error){
+    loading=false; failed=true; $('status').textContent='Não foi possível carregar o cardápio. ';
+    const retry=document.createElement('button'); retry.type='button'; retry.textContent='Tentar novamente'; retry.addEventListener('click',loadMenu); $('status').append(retry);
+    console.error(error);
+  }
+}
+renderCart(); loadMenu();
